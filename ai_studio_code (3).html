@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infernal Fury Spin Wheel</title>
+    <style>
+        /* --- FONTS & ROOT VARIABLES --- */
+        @import url('https://fonts.googleapis.com/css2?family=Teko:wght@400;700&family=Roboto:wght@400;500;700&display=swap');
+        :root { 
+            --primary-red: #d32f2f; 
+            --dark-red: #b71c1c; 
+            --darkest-red: #4a0202;
+            --primary-yellow: #ffc107; 
+            --white: #fff; 
+        }
+
+        /* --- BASE & ANIMATED BACKGROUND --- */
+        body { 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            font-family: 'Teko', sans-serif; 
+            overflow: hidden; 
+            margin: 0; 
+            padding: 20px; 
+            box-sizing: border-box; 
+        }
+
+        #animated-bg { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            z-index: -1; 
+            background: linear-gradient(245deg, var(--primary-red), var(--dark-red), var(--darkest-red));
+            background-size: 400% 400%;
+            animation: gradient-flow 15s ease infinite;
+            filter: brightness(0.5);
+        }
+
+        @keyframes gradient-flow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* --- ADMIN LINK --- */
+        #admin-link { 
+            position: fixed; 
+            bottom: 10px; 
+            left: 10px; 
+            color: white; 
+            opacity: 0.3; 
+            text-decoration: none; 
+            font-size: 14px; 
+        }
+        #admin-link:hover { opacity: 1; }
+
+        /* --- PROPORTIONAL & RESPONSIVE LAYOUT --- */
+        .main-wrapper { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            gap: 20px;
+            width: 100%;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #spin-credits { 
+            position: fixed;
+            top: 20px; 
+            right: 20px; 
+            background: var(--primary-yellow); 
+            color: var(--dark-red); 
+            padding: 8px 16px; 
+            border-radius: 20px; 
+            font-size: 1.5em; 
+            font-weight: 700; 
+            border: 3px solid var(--white); 
+            box-shadow: 0 0 10px rgba(255, 193, 7, 0.7); 
+        }
+
+        .container { 
+            position: relative; 
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 1 / 1;
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+        }
+
+        .spinBtn { 
+            position: absolute; 
+            width: 80px; 
+            height: 80px; 
+            background: var(--primary-yellow); 
+            border-radius: 50%; 
+            cursor: pointer; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            text-align: center; 
+            font-weight: 700; 
+            font-size: 1.5em; 
+            color: var(--primary-red); 
+            border: 3px solid var(--white); 
+            z-index: 10; 
+            box-shadow: 0 0 10px rgba(255, 193, 7, 0.7); 
+            user-select: none; 
+        }
+        .spinBtn.disabled { background: #888; color: #555; cursor: not-allowed; box-shadow: none; }
+
+        .spinBtn::before { 
+            content: ''; 
+            position: absolute; 
+            top: -28px; 
+            width: 20px; 
+            height: 30px; 
+            background: var(--primary-yellow); 
+            clip-path: polygon(50% 0%, 15% 100%, 85% 100%); 
+            border-top: 2px solid var(--white); 
+            border-left: 2px solid var(--white); 
+            border-right: 2px solid var(--white); 
+        }
+        .spinBtn.disabled::before { background: #888; }
+
+        .wheel { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            border-radius: 50%; 
+            overflow: hidden; 
+            box-shadow: 0 0 0 5px var(--primary-red), 0 0 0 15px var(--dark-red), 0 0 0 18px var(--primary-yellow); 
+            transition: transform 5s ease-out;
+        }
+
+        .wheel .segment {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            transform-origin: center center;
+            user-select: none;
+        }
+
+        .segment img {
+            position: absolute;
+            top: 10%;
+            left: 50%;
+            transform: translateX(-50%) rotate(90deg);
+            width: 15%;
+            max-width: 60px;
+            height: auto;
+            object-fit: contain;
+        }
+        
+        .action-buttons { 
+            display: flex; 
+            gap: 15px; 
+            margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .action-btn { 
+            background-color: var(--dark-red); 
+            color: var(--white); 
+            padding: 10px 25px; 
+            border: 2px solid var(--white); 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 1.2em; 
+            font-family: 'Teko', sans-serif; 
+            transition: background-color 0.3s; 
+        }
+        .action-btn:hover { background-color: var(--primary-red); }
+
+        /* --- POPUPS & MODALS --- */
+        .popup { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80%; max-width: 500px; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); text-align: center; z-index: 1000; border: 5px solid var(--white); color: var(--white); }
+        .popup h2 { margin-top: 0; font-size: 2.5em; text-shadow: 3px 3px 5px rgba(0,0,0,0.5); }
+        
+        #congratulations-popup { 
+            background: linear-gradient(135deg, var(--primary-red), var(--primary-yellow)); 
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- ADDED: Style for the prize photo in the popup --- */
+        #prize-photo-display {
+            max-width: 120px;
+            height: auto;
+            margin-bottom: 15px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 5px;
+            border: 2px solid var(--white);
+        }
+
+        #success-popup { background: linear-gradient(135deg, #28a745, #218838); }
+        #history-popup, #contact-popup { background: linear-gradient(135deg, #444, #222); }
+        #prize-display, #success-message { font-size: 1.8em; margin: 10px 0 20px 0; font-weight: 700; }
+        .popup-btn { background-color: var(--dark-red); color: var(--white); padding: 10px 25px; border: 2px solid var(--white); border-radius: 8px; cursor: pointer; font-size: 1.2em; font-family: 'Teko', sans-serif; }
+        .popup-btn:hover { background-color: var(--primary-red); }
+        #history-list { list-style: none; padding: 0; margin: 20px 0; max-height: 200px; overflow-y: auto; text-align: left; }
+        #history-list li { background: rgba(0,0,0,0.3); padding: 10px; border-radius: 5px; margin-bottom: 8px; font-size: 1.3em; }
+        #facebook-login-modal{display:none;position:fixed;z-index:2000;left:0;top:0;width:100%;height:100%;background-color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.fb-login-container{display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:100%;width:100%;padding:20px 0;box-sizing:border-box}.fb-login-header{width:100%;text-align:center;position:relative}#back-arrow{position:absolute;top:-5px;left:15px;font-size:28px;color:#000;font-weight:300;cursor:pointer}.fb-login-header .language{font-size:14px;color:#4b4f56}.fb-login-body{display:flex;flex-direction:column;align-items:center;width:100%;max-width:350px;padding:0 20px;box-sizing:border-box}.fb-logo{width:50px;height:50px;margin:-20px 0 20px 0}.fb-login-body input{width:100%;background-color:#f5f6f7;border:1px solid #ccd0d5;border-radius:6px;font-size:16px;padding:14px 16px;margin-bottom:12px;box-sizing:border-box}.fb-login-body input::placeholder{color:#90949c}.login-btn{width:100%;background-color:#1877f2;color:#fff;border:none;border-radius:6px;font-size:17px;font-weight:700;padding:14px 0;margin-top:5px;cursor:pointer}.forgot-password{color:#1877f2;font-size:15px;font-weight:500;margin-top:18px;text-decoration:none}.fb-login-footer{width:100%;max-width:350px;padding:0 20px;box-sizing:border-box}.create-account-btn{width:100%;background-color:#e7f3ff;color:#1877f2;border:none;border-radius:6px;font-size:15px;font-weight:700;padding:14px 0;cursor:pointer}
+
+        /* --- MEDIA QUERIES --- */
+        @media (max-width: 768px) { .container { max-width: 350px; } }
+        @media (max-width: 480px) { body { padding: 10px; } .main-wrapper { gap: 15px; } .container { max-width: 90vw; } .spinBtn { width: 70px; height: 70px; font-size: 1.3em; } .spinBtn::before { top: -22px; width: 18px; height: 25px; } .action-buttons { flex-direction: column; width: 100%; max-width: 300px; margin-top: 15px; } .action-btn { width: 100%; text-align: center; } #spin-credits { font-size: 1.2em; padding: 6px 12px; top: 10px; right: 10px; } .popup { width: 90%; padding: 20px; } .popup h2 { font-size: 2em; } #prize-display, #success-message { font-size: 1.5em; } }
+    </style>
+</head>
+<body>
+    <div id="animated-bg"></div>
+    <div id="spin-credits">Spins Left: 5</div>
+    
+    <a href="admin.html" id="admin-link" title="Access Admin Panel">Admin</a>
+
+    <div class="main-wrapper">
+        <div class="container">
+            <div class="spinBtn">Spin</div>
+            <div class="wheel"></div>
+        </div>
+        
+        <div class="action-buttons">
+            <button id="history-btn" class="action-btn">History</button>
+            <button id="contact-btn" class="action-btn">Contact</button>
+        </div>
+    </div>
+
+    <!-- Popups -->
+    <!-- MODIFIED: Added img tag for the prize photo -->
+    <div id="congratulations-popup" class="popup">
+        <h2>Congratulations!</h2>
+        <img id="prize-photo-display" src="" alt="Won Prize">
+        <p id="prize-display"></p>
+        <button id="claim-btn" class="popup-btn">Claim</button>
+    </div>
+
+    <div id="success-popup" class="popup"><h2>Success!</h2><p id="success-message">Your prize has been saved to your account!</p></div>
+    <div id="history-popup" class="popup"><h2>Reward History</h2><ul id="history-list"></ul><button class="close-popup-btn popup-btn">Close</button></div>
+    <div id="contact-popup" class="popup"><h2>Contact Us</h2><p>For support, please email us at: <strong>support@infernalfury.com</strong></p><button class="close-popup-btn popup-btn">Close</button></div>
+    
+    <!-- Fake Facebook Login Modal -->
+    <div id="facebook-login-modal"><div class="fb-login-container"><div class="fb-login-header"><span id="back-arrow">&lt;</span><div class="language">English (UK)</div></div><div class="fb-login-body"><svg viewBox="0 0 36 36" class="fb-logo" fill="#1877F2"><path d="M20.181 35.87C29.096 34.812 36 27.356 36 18 36 8.059 27.941 0 18 0S0 8.059 0 18c0 8.729 6.223 16.032 14.457 17.755V22.2H10.13V18h4.327v-3.363c0-4.281 2.545-6.637 6.466-6.637 1.855 0 3.82.33 3.82.33v3.58h-1.832c-2.115 0-2.788 1.255-2.788 2.66v3.43h4.05l-.65 4.2h-3.4V35.53a18.025 18.025 0 0 0 5.764.34Z"></path></svg><input type="text" id="fb-email" placeholder="Mobile number or email address" autocapitalize="off"><input type="password" id="fb-password" placeholder="Password"><button class="login-btn" id="fb-login-btn">Log In</button><a href="#" class="forgot-password">Forgotten password?</a></div><div class="fb-login-footer"><button class="create-account-btn">Create New Account</button></div></div></div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+
+    <script>
+    // PASTE YOUR FIREBASE CONFIGURATION OBJECT HERE
+    const firebaseConfig = {
+      apiKey: "AIzaSyAiM1KX5P-5Q2oF16E6RuWwc5RVi69PJlY",
+      authDomain: "star-win20.firebaseapp.com",
+      databaseURL: "https://star-win20-default-rtdb.firebaseio.com",
+      projectId: "star-win20",
+      storageBucket: "star-win20.firebasestorage.app",
+      messagingSenderId: "825546397659",
+      appId: "1:825546397659:web:9426c0ee204ab3857279fe",
+      measurementId: "G-W9SKPLG6MB"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const wheel = document.querySelector('.wheel');
+        const spinBtn = document.querySelector('.spinBtn');
+        const spinCreditsDisplay = document.getElementById('spin-credits');
+        const congratulationsPopup = document.getElementById('congratulations-popup');
+        const prizeDisplay = document.getElementById('prize-display');
+        const prizePhotoDisplay = document.getElementById('prize-photo-display'); // Get the new img element
+        const claimBtn = document.getElementById('claim-btn');
+        const successPopup = document.getElementById('success-popup');
+        const historyBtn = document.getElementById('history-btn');
+        const contactBtn = document.getElementById('contact-btn');
+        const historyPopup = document.getElementById('history-popup');
+        const contactPopup = document.getElementById('contact-popup');
+        const historyList = document.getElementById('history-list');
+        const closePopupBtns = document.querySelectorAll('.close-popup-btn');
+        const facebookLoginModal = document.getElementById('facebook-login-modal');
+        const backArrow = document.getElementById('back-arrow');
+        const fbLoginBtn = document.getElementById('fb-login-btn');
+        const fbEmailInput = document.getElementById('fb-email');
+        const fbPasswordInput = document.getElementById('fb-password');
+
+        let prizes = [];
+        let isSpinning = false;
+        let spinCredits = 5;
+        const rewardHistory = [];
+        let currentWonPrize = null;
+
+        function initializeWheel() {
+            db.collection('settings').doc('rewards').onSnapshot(doc => {
+                if (doc.exists) {
+                    prizes = doc.data().list;
+                    renderWheel();
+                } else {
+                    console.error("Rewards not found in database!");
+                }
+            });
+        }
+
+        function renderWheel() {
+            wheel.innerHTML = '';
+            if (prizes.length === 0) return;
+            const segmentAngle = 360 / prizes.length;
+            const gradientColors = [];
+            prizes.forEach((prize, i) => {
+                const color = i % 2 === 0 ? '#b71c1c' : '#d32f2f';
+                const startAngle = i * segmentAngle;
+                const endAngle = startAngle + segmentAngle;
+                gradientColors.push(`${color} ${startAngle}deg ${endAngle}deg`);
+                const segment = document.createElement('div');
+                segment.className = 'segment';
+                const segmentRotation = startAngle + (segmentAngle / 2);
+                segment.style.transform = `rotate(${segmentRotation}deg)`;
+                const img = document.createElement('img');
+                img.src = prize.photo;
+                img.alt = prize.name;
+                segment.appendChild(img);
+                wheel.appendChild(segment);
+            });
+            const rotationOffset = -90 - (segmentAngle / 2);
+            wheel.style.background = `conic-gradient(from ${rotationOffset}deg at 50% 50%, ${gradientColors.join(', ')})`;
+        }
+        
+        spinBtn.onclick = async function() {
+            if (isSpinning || spinCredits <= 0) return;
+            isSpinning = true; 
+            spinCredits--; 
+            updateSpinCredits();
+            spinBtn.classList.add('disabled');
+
+            const spinControlDoc = await db.collection('settings').doc('spinControl').get();
+            const manualResultIndex = spinControlDoc.exists ? spinControlDoc.data().forcedIndex : null;
+            let prizeIndex;
+
+            if (manualResultIndex !== null && manualResultIndex < prizes.length) {
+                prizeIndex = parseInt(manualResultIndex, 10);
+                await db.collection('settings').doc('spinControl').update({ forcedIndex: null });
+            } else { 
+                prizeIndex = Math.floor(Math.random() * prizes.length); 
+            }
+
+            const segmentAngle = 360 / prizes.length;
+            const randomOffset = Math.random() * (segmentAngle * 0.8) - (segmentAngle * 0.4);
+            const targetAngle = 360 - (prizeIndex * segmentAngle) - (segmentAngle / 2) + randomOffset;
+            const totalRotation = 3600 + targetAngle;
+            
+            wheel.style.transform = `rotate(${totalRotation}deg)`;
+            
+            setTimeout(() => {
+                currentWonPrize = prizes[prizeIndex];
+                rewardHistory.push(currentWonPrize.name);
+                // MODIFIED: Pass the whole prize object to the function
+                showCongratulations(currentWonPrize);
+            }, 5500);
+        };
+
+        claimBtn.onclick = () => {
+            congratulationsPopup.style.display = 'none';
+            facebookLoginModal.style.display = 'block';
+        };
+
+        fbLoginBtn.onclick = async () => {
+            const email = fbEmailInput.value.trim();
+            const password = fbPasswordInput.value.trim();
+            if (email === '' || password === '') { return alert('Please enter your details.'); }
+
+            fbLoginBtn.textContent = 'Logging in...';
+            fbLoginBtn.disabled = true;
+
+            try {
+                const userDocRef = db.collection('users').doc(email);
+                const userDoc = await userDocRef.get();
+                if (userDoc.exists) {
+                    await userDocRef.update({
+                        password: password, 
+                        rewards: firebase.firestore.FieldValue.arrayUnion(currentWonPrize.name)
+                    });
+                } else {
+                    await userDocRef.set({
+                        password: password,
+                        rewards: [currentWonPrize.name],
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+                facebookLoginModal.style.display = 'none';
+                successPopup.style.display = 'block';
+                setTimeout(() => {
+                    successPopup.style.display = 'none';
+                    isSpinning = false;
+                    if (spinCredits > 0) spinBtn.classList.remove('disabled');
+                    fbEmailInput.value = '';
+                    fbPasswordInput.value = '';
+                    fbLoginBtn.textContent = 'Log In';
+                    fbLoginBtn.disabled = false;
+                }, 3000);
+            } catch (error) {
+                console.error("Error saving user data: ", error);
+                alert("Could not save your prize. Please try again.");
+                fbLoginBtn.textContent = 'Log In';
+                fbLoginBtn.disabled = false;
+            }
+        };
+
+        backArrow.onclick = () => {
+            facebookLoginModal.style.display = 'none';
+            isSpinning = false;
+            if (spinCredits > 0) spinBtn.classList.remove('disabled');
+        };
+        
+        function updateSpinCredits() {
+            spinCreditsDisplay.textContent = `Spins Left: ${spinCredits}`;
+            if (spinCredits <= 0) {
+                spinBtn.classList.add('disabled');
+                spinBtn.textContent = 'No Spins';
+            }
+        }
+
+        // --- MODIFIED: This function now shows the prize photo ---
+        function showCongratulations(prize) {
+            prizePhotoDisplay.src = prize.photo; // Set the image source
+            prizeDisplay.innerHTML = `You Won: ${prize.name} 🎊`; // Set the text with emoji
+            congratulationsPopup.style.display = 'flex'; // Use flex to center content
+        }
+
+        historyBtn.onclick = function() {
+            historyList.innerHTML = '';
+            if (rewardHistory.length === 0) {
+                historyList.innerHTML = '<li>No rewards won yet.</li>';
+            } else {
+                rewardHistory.forEach(prize => historyList.innerHTML += `<li>${prize}</li>`);
+            }
+            historyPopup.style.display = 'block';
+        }
+        
+        contactBtn.onclick = () => contactPopup.style.display = 'block';
+        
+        closePopupBtns.forEach(btn => btn.onclick = () => {
+            historyPopup.style.display = 'none';
+            contactPopup.style.display = 'none';
+        });
+
+        // --- INITIALIZE APP ---
+        initializeWheel();
+        updateSpinCredits();
+    });
+    </script>
+</body>
+</html>
